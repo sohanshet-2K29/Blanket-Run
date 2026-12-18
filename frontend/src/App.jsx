@@ -5,7 +5,7 @@ import { request, isAwsMode } from './api';
 import { loginCognito, logoutCognito, registerCognito, confirmCognito } from './auth';
 import { AuthCtx, useAuth, roleNames, roleBlurbs, SELF_REGISTER_ROLES, AREAS } from './shared';
 import { Dashboard, Donations, Requirements, Matches, Deliveries, Heatmap, Admin, Notifications, Profile } from './pages';
-
+import { Analytics } from '@vercel/analytics/react';
 // Session persistence: the JWT and profile live in localStorage; an expired local token is dropped on load.
 function tokenExpired(token) {
   try { return JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).exp * 1000 < Date.now(); } catch { return true; }
@@ -214,6 +214,7 @@ function Shell() {
       <div className="header-right"><span className={`mode-pill ${isAwsMode ? 'aws' : 'local'}`}><i></i>{isAwsMode ? 'AWS connected mode' : 'Local demo mode'}</span><Link to="/app/profile" className="avatar small-avatar" title="My profile">{user.name?.[0] || 'B'}</Link></div></header>
       <div className="page-content"><Routes>
         <Route index element={<Dashboard />} />
+
         <Route path="donations" element={<Guard roles={['COLLECTION_POINT', 'ADMIN']}><Donations /></Guard>} />
         <Route path="requirements" element={<Requirements />} />
         <Route path="matches" element={<Guard roles={['COLLECTION_POINT', 'SHELTER', 'ADMIN']}><Matches /></Guard>} />
@@ -221,5 +222,9 @@ function Shell() {
         <Route path="profile" element={<Profile />} />
         <Route path="admin" element={<Guard roles={['ADMIN']}><Admin /></Guard>} />
         <Route path="*" element={<Navigate to="/app" replace />} />
-      </Routes></div></main></div>;
+      </Routes>
+      
+      </div></main>
+      <Analytics/>
+      </div>;
 }
