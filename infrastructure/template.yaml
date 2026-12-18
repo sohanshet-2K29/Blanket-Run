@@ -1,0 +1,182 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Blanket Run - Cognito, API Gateway, Lambda, DynamoDB, S3 photos and SNS notifications.
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: '*'
+    Description: Your Amplify URL (e.g. https://main.xxxx.amplifyapp.com). Use * only while testing.
+
+  AdminEmails:
+    Type: String
+    Default: ''
+    Description: Comma-separated emails allowed to register as ADMIN (nobody else can ever hold the admin role).
+
+Globals:
+  Function:
+    Runtime: nodejs20.x
+    Timeout: 20
+    MemorySize: 512
+    Environment:
+      Variables:
+        COGNITO_USER_POOL_ID: !Ref UserPool
+        COGNITO_CLIENT_ID: !Ref UserPoolClient
+        ALLOWED_ORIGIN: !Ref AllowedOrigin
+        USERS_TABLE: !Ref UsersTable
+        DONATIONS_TABLE: !Ref DonationsTable
+        REQUIREMENTS_TABLE: !Ref RequirementsTable
+        ALLOCATIONS_TABLE: !Ref AllocationsTable
+        DELIVERIES_TABLE: !Ref DeliveriesTable
+        ADMIN_EMAILS: !Ref AdminEmails
+        NOTIFICATIONS_TABLE: !Ref NotificationsTable
+        PHOTO_BUCKET: !Ref PhotoBucket
+        NOTIFICATION_TOPIC_ARN: !Ref NotificationTopic
+
+Resources:
+  # ---------- Authentication ----------
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: BlanketRunUsers
+      AutoVerifiedAttributes: [email]
+      UsernameAttributes: [email]
+      # Self-registration is on for the three public roles. The API refuses ADMIN unless the email is in AdminEmails.
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: false
+      Policies:
+        PasswordPolicy: { MinimumLength: 10, RequireLowercase: true, RequireUppercase: true, RequireNumbers: true, RequireSymbols: false }
+      Schema:
+        - { Name: email, AttributeDataType: String, Required: true, Mutable: true }
+        - { Name: name, AttributeDataType: String, Required: false, Mutable: true }
+        - { Name: role, AttributeDataType: String, Mutable: true }
+        - { Name: area, AttributeDataType: String, Mutable: true }
+        - { Name: address, AttributeDataType: String, Mutable: true }
+        - { Name: phone, AttributeDataType: String, Mutable: true }
+
+  UserPoolClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      GenerateSecret: false
+      ExplicitAuthFlows:
+        - ALLOW_USER_SRP_AUTH
+        - ALLOW_USER_PASSWORD_AUTH
+        - ALLOW_REFRESH_TOKEN_AUTH
+      PreventUserExistenceErrors: ENABLED
+      # address is a standard Cognito attribute; role, area and phone are custom attributes.
+      ReadAttributes: [email, name, address, custom:role, custom:area, custom:phone]
+      WriteAttributes: [email, name, address, custom:role, custom:area, custom:phone]
+
+  # ---------- API ----------
+  BlanketRunApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins: [!Ref AllowedOrigin]
+        AllowHeaders: [authorization, content-type]
+        AllowMethods: [GET, POST, PATCH, OPTIONS]
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../backend/
+      Handler: src/aws-handler.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref UsersTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref DonationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref RequirementsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref AllocationsTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref DeliveriesTable }
+        - DynamoDBCrudPolicy: { TableName: !Ref NotificationsTable }
+        - S3CrudPolicy: { BucketName: !Ref PhotoBucket }
+        - SNSPublishMessagePolicy: { TopicName: !GetAtt NotificationTopic.TopicName }
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref BlanketRunApi
+            Path: /{proxy+}
+            Method: ANY
+
+  # ---------- Data ----------
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: userId, AttributeType: S }]
+      KeySchema: [{ AttributeName: userId, KeyType: HASH }]
+
+  DonationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: donationId, AttributeType: S }]
+      KeySchema: [{ AttributeName: donationId, KeyType: HASH }]
+
+  RequirementsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: requirementId, AttributeType: S }]
+      KeySchema: [{ AttributeName: requirementId, KeyType: HASH }]
+
+  AllocationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: allocationId, AttributeType: S }]
+      KeySchema: [{ AttributeName: allocationId, KeyType: HASH }]
+
+  DeliveriesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: deliveryId, AttributeType: S }]
+      KeySchema: [{ AttributeName: deliveryId, KeyType: HASH }]
+
+  NotificationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions: [{ AttributeName: notificationId, AttributeType: S }]
+      KeySchema: [{ AttributeName: notificationId, KeyType: HASH }]
+
+  # ---------- Photos (private; the API hands out short-lived signed URLs) ----------
+  PhotoBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration: { BlockPublicAcls: true, BlockPublicPolicy: true, IgnorePublicAcls: true, RestrictPublicBuckets: true }
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: [!Ref AllowedOrigin]
+            AllowedMethods: [PUT, GET]
+            AllowedHeaders: ['*']
+            MaxAge: 3000
+
+  # ---------- Notifications ----------
+  NotificationTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      DisplayName: Blanket Run notifications
+
+Outputs:
+  ApiUrl:
+    Description: Put this in frontend/.env as VITE_API_BASE_URL
+    Value: !Sub 'https://${BlanketRunApi}.execute-api.${AWS::Region}.amazonaws.com'
+
+  UserPoolId:
+    Description: VITE_COGNITO_USER_POOL_ID
+    Value: !Ref UserPool
+
+  UserPoolClientId:
+    Description: VITE_COGNITO_CLIENT_ID
+    Value: !Ref UserPoolClient
+
+  PhotoBucketName:
+    Value: !Ref PhotoBucket
+
+  NotificationTopicArn:
+    Description: Subscribe your email to this topic to see SNS notifications in the demo
+    Value: !Ref NotificationTopic

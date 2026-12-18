@@ -1,0 +1,20 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Local database
+backend/data/
+
+# AWS SAM build artifacts
+.aws-sam/
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,22 @@
+{
+  "name": "blanket-run",
+  "private": true,
+  "version": "2.0.0",
+  "scripts": {
+    "postinstall": "npm install --prefix backend --no-audit --no-fund && npm install --prefix frontend --no-audit --no-fund",
+    "dev": "concurrently -k -n api,web -c cyan,magenta \"npm run dev --prefix backend\" \"npm run dev --prefix frontend\"",
+    "build": "npm run build --prefix frontend",
+    "test": "npm test --prefix backend",
+    "reset": "npm run reset --prefix backend",
+    "reset:clean": "npm run reset:clean --prefix backend"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "lucide-react": "^1.94.0"
+  }
+}
