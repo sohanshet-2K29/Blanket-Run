@@ -53,13 +53,16 @@ export default function App() {
       setUser(null);
     }
   }), [user]);
-  return <AuthCtx.Provider value={auth}><Routes>
-    <Route path="/" element={<Landing />} />
-    <Route path="/login" element={user ? <Navigate to="/app" replace /> : <Login />} />
-    <Route path="/register" element={user ? <Navigate to="/app" replace /> : <Register />} />
-    <Route path="/app/*" element={user ? <Shell /> : <Navigate to="/login" replace />} />
-    <Route path="*" element={<Navigate to="/" replace />} />
-  </Routes></AuthCtx.Provider>;
+  return <AuthCtx.Provider value={auth}>
+    <Routes>
+      <Route path="/" element={<Landing />} />
+      <Route path="/login" element={user ? <Navigate to="/app" replace /> : <Login />} />
+      <Route path="/register" element={user ? <Navigate to="/app" replace /> : <Register />} />
+      <Route path="/app/*" element={user ? <Shell /> : <Navigate to="/login" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+    <Analytics />
+  </AuthCtx.Provider>;
 }
 
 function Brand({ size = 22 }) {
@@ -225,6 +228,5 @@ function Shell() {
       </Routes>
       
       </div></main>
-      <Analytics/>
       </div>;
 }
