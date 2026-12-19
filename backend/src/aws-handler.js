@@ -53,32 +53,122 @@ async function loadDb() {
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 
 async function authenticate(event) {
-  const token = (event.headers?.authorization || event.headers?.Authorization || '').replace(/^Bearer\s+/i, '');
+  const token = (event.headers?.authorization || event.headers?.Authorization || '')
+    .replace(/^Bearer\s+/i, '');
+
   if (!token) throw httpError(401, 'Missing sign-in token.');
+
   let claims;
-  try { claims = await verifier.verify(token); } catch { throw httpError(401, 'Invalid or expired sign-in token.'); }
-  const key = { userId: claims.sub };
-  let { Item } = await ddb.send(new GetCommand({ TableName: T.users, Key: key, ConsistentRead: true }));
-  if (Item) {
-    if (Item.active === false) throw httpError(403, 'This account has been deactivated. Contact an administrator.');
-    return Item;
-  } // after the first sign-in the stored role is the source of truth, not the token
-  // First sign-in: create the profile from the Cognito sign-up attributes.
-  let role = claims['custom:role'];
-  if (role === 'ADMIN' && !ADMIN_EMAILS.includes(String(claims.email).toLowerCase())) role = null; // nobody can self-register as admin
-  if (!roles.includes(role)) throw httpError(403, 'Your account has no valid role. Register as Donor, NGO or Volunteer.');
-  const area = AREAS[claims['custom:area']] ? claims['custom:area'] : 'Indiranagar';
-  Item = {
-    userId: claims.sub, name: claims.name || claims.email || 'New user', email: claims.email, role, area, phone: claims['custom:phone'] || '',
-    address: claims.address || `${area}, Bengaluru`, ...AREAS[area], active: true,
-    ...(role === 'SHELTER' ? { verified: false } : {}), createdAt: new Date().toISOString(), version: 1
-  };
-  try { await ddb.send(new PutCommand({ TableName: T.users, Item, ConditionExpression: 'attribute_not_exists(userId)' })); }
-  catch (e) {
-    if (e.name !== 'ConditionalCheckFailedException') throw e;
-    ({ Item } = await ddb.send(new GetCommand({ TableName: T.users, Key: key, ConsistentRead: true })));
+
+  try {
+    claims = await verifier.verify(token);
+  } catch {
+    throw httpError(401, 'Invalid or expired sign-in token.');
   }
-  if (!Item || Item.active === false) throw httpError(403, 'This account is deactivated or its profile could not be loaded. Contact an administrator.');
+
+  const key = { userId: claims.sub };
+  const email = String(claims.email || '').trim().toLowerCase();
+  const isAdmin = ADMIN_EMAILS.includes(email);
+
+  let { Item } = await ddb.send(
+    new GetCommand({
+      TableName: T.users,
+      Key: key,
+      ConsistentRead: true
+    })
+  );
+
+  // Existing user
+  if (Item) {
+    if (Item.active === false) {
+      throw httpError(403, 'This account has been deactivated. Contact an administrator.');
+    }
+
+    // Promote allowlisted accounts to ADMIN.
+    if (isAdmin && Item.role !== 'ADMIN') {
+      const updatedItem = {
+        ...Item,
+        role: 'ADMIN',
+        version: (Number(Item.version) || 0) + 1,
+        updatedAt: new Date().toISOString()
+      };
+
+      await ddb.send(
+        new PutCommand({
+          TableName: T.users,
+          Item: updatedItem,
+          ConditionExpression: Item.version !== undefined
+            ? '#v = :oldVersion'
+            : 'attribute_not_exists(#v)',
+          ExpressionAttributeNames: {
+            '#v': 'version'
+          },
+          ...(Item.version !== undefined
+            ? {
+                ExpressionAttributeValues: {
+                  ':oldVersion': Item.version
+                }
+              }
+            : {})
+        })
+      );
+
+      Item = updatedItem;
+    }
+
+    return Item;
+  }
+
+  // First sign-in: allowlisted email ALWAYS gets ADMIN.
+  let role = isAdmin ? 'ADMIN' : claims['custom:role'];
+
+  if (!roles.includes(role)) {
+    throw httpError(403, 'Your account has no valid role. Register as Donor, NGO or Volunteer.');
+  }
+
+  const area = AREAS[claims['custom:area']]
+    ? claims['custom:area']
+    : 'Indiranagar';
+
+  Item = {
+    userId: claims.sub,
+    name: claims.name || claims.email || 'New user',
+    email: claims.email,
+    role,
+    area,
+    phone: claims['custom:phone'] || '',
+    address: claims.address || `${area}, Bengaluru`,
+    ...AREAS[area],
+    active: true,
+    ...(role === 'SHELTER' ? { verified: false } : {}),
+    createdAt: new Date().toISOString(),
+    version: 1
+  };
+
+  try {
+    await ddb.send(
+      new PutCommand({
+        TableName: T.users,
+        Item,
+        ConditionExpression: 'attribute_not_exists(userId)'
+      })
+    );
+  } catch (e) {
+    if (e.name !== 'ConditionalCheckFailedException') throw e;
+
+    ({ Item } = await ddb.send(
+      new GetCommand({
+        TableName: T.users,
+        Key: key,
+        ConsistentRead: true
+      })
+    ));
+  }
+
+  if (!Item || Item.active === false) {
+    throw httpError(403, 'This account is deactivated or its profile could not be loaded. Contact an administrator.');
+  }
+
   return Item;
 }
 

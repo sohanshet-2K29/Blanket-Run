@@ -1,102 +1,141 @@
 # ❄️ Blanket Run
 ### Smart Winter Donation & Distribution Network
 
-**Connecting donors, shelters, and volunteers to make winter relief faster, smarter, and more transparent.**
+**Connecting donors, shelters, and volunteers to ensure winter essentials reach the people who need them most.**
 
-Blanket Run is an AWS-powered winter donation and distribution platform that connects people with spare blankets and winter clothing to shelters and NGOs that need them.
-
-Instead of relying on disconnected donation drives, Blanket Run uses intelligent matching, real-time inventory management, and volunteer coordination to ensure donations reach the people who need them most.
+[Live Demo](https://blanket-run-gray.vercel.app/) · [GitHub Repository](https://github.com/sohanshet-2K29/Blanket-Run)
 
 ---
 
-## 🌟 The Problem
+## 🌍 About the Project
 
-During winter, many shelters face shortages of blankets and warm clothing, while potential donors and volunteers often struggle to find where their contributions are needed most.
+Every winter, shelters and NGOs face shortages of blankets and warm clothing, while potential donors often struggle to identify where their contributions are needed most.
 
-This leads to:
-- Donations being concentrated in some areas while others face shortages.
-- Difficulty coordinating donors, NGOs, and volunteers.
-- Limited visibility into donation availability and delivery status.
-- Manual allocation that can result in inefficient distribution.
+**Blanket Run** is an AWS-powered winter donation and distribution platform that brings donors, shelters, and volunteers together through a unified coordination system.
+
+The platform uses intelligent donation matching, real-time inventory management, and volunteer delivery coordination to make winter relief more efficient, transparent, and accessible.
+
+Instead of disconnected donation drives, Blanket Run creates a coordinated network where donations can be tracked from collection to successful delivery.
+
+---
+
+## 📸 Screenshots
+
+### Landing Page
+![Landing Page](docs/screenshots/landing.png)
+
+### Donor Dashboard
+![Donor Dashboard](docs/screenshots/donor.png)
+
+### Shelter Dashboard
+![Shelter Dashboard](docs/screenshots/shelter.png)
+
+### Smart Donation Matching
+![Smart Matching](docs/screenshots/matching.png)
+
+### Volunteer Dashboard
+![Volunteer Dashboard](docs/screenshots/volunteer.png)
+
+### Admin Dashboard
+![Admin Dashboard](docs/screenshots/admin.png)
+
+### Winter Need Heatmap
+![Need Heatmap](docs/screenshots/heatmap.png)
+
+---
+
+## 🚨 The Problem
+
+Winter relief operations often face several coordination challenges:
+
+- Donations are concentrated in certain locations while other areas experience shortages.
+- Shelters struggle to communicate their requirements effectively.
+- Donors lack visibility into where their contributions are needed.
+- Manual allocation can result in inefficient distribution.
+- Volunteers lack a centralized system for discovering and managing delivery tasks.
+- Limited tracking makes it difficult to verify whether donations reach their intended destinations.
 
 ## 💡 Our Solution
 
-Blanket Run creates a unified donation and distribution network.
+Blanket Run addresses these challenges through a centralized winter-relief coordination platform.
 
-- **Donors** list available blankets and winter clothing.
-- **NGOs and shelters** publish their requirements and shortages.
-- **Smart Matching Engine** identifies suitable donations and allocates available stock.
-- **Volunteers** collect and deliver allocated donations.
-- **NGOs** verify successful handovers using a one-time confirmation code.
-- **Admins** monitor the platform, verify NGOs, and manage allocations.
+| Stakeholder | What They Can Do |
+|---|---|
+| Donors | Register donations, manage available stock, and track allocations. |
+| NGOs / Shelters | Publish requirements, manage inventory, and verify deliveries. |
+| Volunteers | Discover delivery tasks, accept assignments, and track deliveries. |
+| Administrators | Verify NGOs, monitor platform activity, and manage allocations. |
 
-Every stage updates the platform dashboards, providing visibility into the complete donation lifecycle.
+Every stage of the donation lifecycle is connected, providing visibility from donation registration to final handover.
 
 ---
 
 ## ✨ Key Features
 
 ### 1. Multi-Role Authentication
-Four distinct roles with role-based access control:
+Four distinct user roles with role-based access control.
 
-| Role | Responsibilities |
-|---|---|
-| Donor | Register donations, manage available stock, track allocations. |
-| NGO / Shelter | Publish requirements, manage inventory, match donations, verify deliveries. |
-| Volunteer | Discover delivery tasks, accept assignments, update delivery status. |
-| Admin | Verify NGOs, monitor platform activity, manage platform-wide allocations. |
-
-Authentication is powered by AWS Cognito in AWS mode.
+- AWS Cognito authentication.
+- Protected backend API endpoints.
+- Separate dashboards and permissions for each role.
+- Admin privileges controlled through an email allowlist.
 
 ### 2. Intelligent Donation Matching
 
-Our matching engine evaluates donations against shelter requirements using a weighted scoring model.
+The matching engine evaluates available donations against shelter requirements using a weighted scoring model.
 
 **Matching score:**
 
 `Score = 0.4 × Distance + 0.3 × Quantity + 0.2 × Urgency + 0.1 × Availability`
 
-The engine also applies hard constraints:
+The allocation engine considers:
+
 - Item type compatibility.
 - Accepted item condition.
-- Available, unreserved stock.
+- Available and unreserved stock.
 - Requirement deadlines.
 - Donation availability windows.
+- Geographical proximity.
 
-The allocation planner supports partial allocations, ensuring stock isn't unnecessarily reserved.
+It also supports partial allocations to avoid reserving more stock than a shelter actually needs.
 
 **Example:**
 
-A shelter requires 100 blankets and already has 20.
+A shelter requires 100 blankets but already has 20.
 
-- Actual shortage: 80 blankets.
-- Available donations: 85 blankets.
-- Smart allocation: 80 blankets.
-- Remaining available stock: 5 blankets.
+| Metric | Quantity |
+|---|---:|
+| Total requirement | 100 |
+| Existing inventory | 20 |
+| Actual shortage | 80 |
+| Available donations | 85 |
+| Allocated quantity | 80 |
+| Remaining available stock | 5 |
 
-### 3. Inventory Management
+### 3. Real-Time Inventory Management
 
 - Tracks available and reserved donation quantities.
-- Updates stock as allocations are created.
-- Prevents over-allocation through conditional DynamoDB transactions.
-- Supports concurrent allocation attempts with optimistic locking.
+- Updates inventory when allocations are created.
+- Prevents over-allocation using conditional DynamoDB transactions.
+- Supports concurrent allocation attempts through optimistic locking.
 
 ### 4. Volunteer Delivery Coordination
 
 - Volunteers can discover available delivery tasks.
-- Assigned volunteers can access the necessary pickup and delivery information.
+- Volunteers can accept delivery assignments.
 - Pickup and delivery statuses are tracked.
-- Proof photos can be uploaded.
-- NGOs verify completed handovers using a one-time code.
+- Proof photographs can be uploaded.
+- Shelters verify successful handovers using a one-time confirmation code.
 
 ### 5. Verified Impact Tracking
 
-- Tracks donations and completed deliveries.
-- Provides dashboard statistics and activity insights.
-- Includes a winter-need heatmap.
-- Supports QR/code-based handover verification and printable impact certificates.
+- Donation and delivery statistics.
+- Dashboard activity insights.
+- Winter-need heatmap.
+- QR/code-based handover verification.
+- Printable impact certificates.
 
-### 6. Notifications
+### 6. Notification System
 
 - In-app notifications for important platform activities.
 - AWS SNS integration for notification publishing.
@@ -105,9 +144,52 @@ A shelter requires 100 blankets and already has 20.
 
 - Role-based authorization.
 - Protected API operations.
-- Volunteers only receive sensitive delivery information when assigned.
-- Private photo storage with temporary signed URLs.
-- Admin privileges restricted through an email allowlist.
+- Sensitive delivery information restricted to assigned volunteers.
+- Private S3 photo storage with temporary signed URLs.
+- Admin access restricted through an email allowlist.
+
+---
+
+## ☁️ AWS Architecture
+
+Blanket Run uses AWS serverless infrastructure to support authentication, application logic, data storage, image uploads, and notifications.
+
+```text
+                 React + Vite Frontend
+                          |
+                          |
+                  Amazon API Gateway
+                          |
+                          |
+                     AWS Lambda
+                          |
+              +-----------+-----------+
+              |           |           |
+              v           v           v
+          DynamoDB        S3          SNS
+          Platform      Private    Notifications
+            Data        Photos
+              
+                          |
+                          v
+                    Amazon Cognito
+                    Authentication
+```
+
+### AWS Services Used
+
+| AWS Service | Purpose |
+|---|---|
+| Amazon Cognito | User authentication and identity management. |
+| Amazon API Gateway | Exposes backend HTTP API endpoints. |
+| AWS Lambda | Executes backend business logic. |
+| Amazon DynamoDB | Stores users, donations, requirements, allocations, deliveries, and notifications. |
+| Amazon S3 | Stores uploaded photographs privately. |
+| Amazon SNS | Supports notification publishing. |
+| AWS SAM | Infrastructure provisioning and deployment. |
+| AWS CloudFormation | Manages infrastructure resources. |
+
+The frontend authenticates users through Cognito and sends authenticated requests to API Gateway. Lambda validates tokens, executes business logic, and interacts with the required AWS services.
 
 ---
 
@@ -116,50 +198,41 @@ A shelter requires 100 blankets and already has 20.
 | Layer | Technologies |
 |---|---|
 | Frontend | React, Vite, JavaScript |
-| Backend | Node.js, Express-compatible business logic, AWS Lambda |
+| Backend | Node.js, AWS Lambda |
 | Authentication | Amazon Cognito |
-| API | Amazon API Gateway (HTTP API) |
+| API | Amazon API Gateway |
 | Database | Amazon DynamoDB |
 | Image Storage | Amazon S3 |
 | Notifications | Amazon SNS |
-| Infrastructure | AWS SAM, AWS CloudFormation |
-| Deployment | AWS and Vercel |
+| Infrastructure | AWS SAM, CloudFormation |
+| Deployment | AWS, Vercel |
 
-### AWS Architecture
+---
 
-```text
-              React + Vite Frontend
-                       |
-                       |
-                Amazon API Gateway
-                       |
-                       |
-                 AWS Lambda
-                       |
-          +------------+------------+
-          |            |            |
-          v            v            v
-      DynamoDB        S3          SNS
-      (Platform    (Private     (Notifications)
-        Data)       Photos)
+## 🎬 Complete Demo Workflow
 
-          |
-          v
-    Amazon Cognito
-    (Authentication)
-```
+**Scenario: Hope Shelter requires 100 blankets but currently has only 20.**
 
-The frontend authenticates users through Cognito and sends authenticated requests to API Gateway. Lambda validates tokens, executes application logic, and interacts with the AWS services.
+1. **Donor:** Registers and lists available blankets.
+2. **NGO / Shelter:** Publishes a requirement for 100 blankets.
+3. **Admin:** Verifies the shelter account.
+4. **Smart Matching:** Identifies available donations and calculates the actual shortage of 80 blankets.
+5. **Allocation:** Reserves suitable donation stock.
+6. **Volunteer:** Discovers and accepts an available delivery task.
+7. **Pickup:** Volunteer confirms collection and uploads proof.
+8. **Delivery:** Volunteer marks the task as delivered.
+9. **Verification:** Shelter confirms successful handover using the one-time code.
+10. **Impact Tracking:** Platform dashboards and delivery statistics are updated.
 
-AWS SAM manages infrastructure deployment.
+This demonstrates the complete donation-to-delivery lifecycle through a single platform.
 
 ---
 
 ## 🚀 Getting Started
 
-Blanket Run supports two operating modes:
+Blanket Run supports two operating modes.
 
-- **Local Demo Mode:** Runs locally using the JSON database and demo authentication.
+- **Local Demo Mode:** Uses the local JSON database and seeded demo accounts.
 - **AWS Mode:** Uses deployed AWS infrastructure, Cognito authentication, and DynamoDB.
 
 ### Prerequisites
@@ -168,20 +241,21 @@ Blanket Run supports two operating modes:
 - npm
 - Git
 
-### 1. Clone the repository
+### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/sohanshet-2K29/Blanket-Run.git
+
 cd Blanket-Run
 ```
 
-### 2. Install dependencies
+### 2. Install Dependencies
 
 ```bash
 npm install
 ```
 
-### 3. Start the application
+### 3. Start the Application
 
 ```bash
 npm run dev
@@ -206,7 +280,7 @@ All seeded demo accounts use:
 | Volunteer | volunteer@blanketrun.demo |
 | Admin | admin@blanketrun.demo |
 
-Additional seeded accounts are available in the demo database.
+These credentials are exclusively for Local Demo Mode and are not AWS Cognito accounts.
 
 To restore the populated Bengaluru demo scenario:
 
@@ -220,26 +294,24 @@ To reset the database while retaining only the local demo admin:
 npm run reset:clean
 ```
 
-These credentials are for local demo mode only. They are not AWS Cognito credentials.
-
 ---
 
-## ☁️ AWS Deployment
+## ⚙️ AWS Deployment
 
-Blanket Run uses AWS SAM to provision its cloud infrastructure.
+Blanket Run uses AWS SAM to provision and deploy its cloud infrastructure.
 
 The deployment provisions:
 
-- Amazon Cognito User Pool and App Client.
-- Amazon API Gateway HTTP API.
+- Cognito User Pool and App Client.
+- API Gateway HTTP API.
 - AWS Lambda backend.
-- DynamoDB tables for users, donations, requirements, allocations, deliveries, and notifications.
-- Private Amazon S3 bucket for photos.
-- Amazon SNS notification topic.
+- DynamoDB tables.
+- Private S3 photo bucket.
+- SNS notification topic.
 
-### AWS Environment Configuration
+### Frontend Environment Configuration
 
-For AWS mode, configure the frontend environment variables in `frontend/.env`:
+For AWS mode, configure the following variables in `frontend/.env`:
 
 ```env
 VITE_APP_MODE=aws
@@ -249,31 +321,11 @@ VITE_COGNITO_USER_POOL_ID=YOUR_USER_POOL_ID
 VITE_COGNITO_CLIENT_ID=YOUR_COGNITO_CLIENT_ID
 ```
 
-Never commit `.env` files or AWS credentials to GitHub.
+Never commit `.env` files, passwords, or AWS credentials to GitHub.
 
 For complete infrastructure setup and deployment instructions, refer to:
 
 **[AWS Setup Guide](docs/AWS_SETUP.md)**
-
----
-
-## 🎬 Demo Workflow
-
-The following scenario demonstrates the complete donation-to-delivery lifecycle.
-
-**Scenario: Hope Shelter needs 100 blankets but currently has only 20.**
-
-1. **Donor:** Registers and lists available blankets.
-2. **NGO:** Publishes a requirement for 100 blankets.
-3. **Admin:** Verifies the shelter.
-4. **Smart Matching:** Identifies available donations and proposes an allocation of 80 blankets.
-5. **Volunteer:** Claims an available delivery task.
-6. **Pickup:** Volunteer confirms collection and uploads proof.
-7. **Delivery:** Volunteer marks the task as delivered.
-8. **Verification:** NGO enters the one-time handover code.
-9. **Impact Tracking:** Dashboards and delivery statistics update.
-
-This demonstrates how Blanket Run coordinates the entire relief process through a single platform.
 
 ---
 
@@ -318,46 +370,44 @@ Blanket-Run/
 │   └── template.yaml
 │
 ├── docs/
+│   ├── screenshots/
 │   ├── AWS_SETUP.md
 │   ├── AUTHENTICATION.md
 │   └── DATABASE_SCHEMA.md
 │
 ├── package.json
-└── README.md
+├── README.md
+└── .gitignore
 ```
 
 ---
 
-## ⚠️ Limitations & Future Improvements
+## 🔮 Future Improvements
 
-Blanket Run is developed as a hackathon project. Some areas can be improved further:
+Blanket Run is a hackathon project with opportunities for further development.
 
-- Replace full DynamoDB table scans with targeted queries and optimized indexes.
-- Introduce rate limiting, AWS WAF, and more comprehensive monitoring.
+Potential improvements include:
+
+- Replace full DynamoDB table scans with optimized queries and indexes.
+- Introduce AWS WAF, rate limiting, and more comprehensive monitoring.
 - Improve geographical matching using actual road distances and travel times.
-- Introduce AI-powered donation image classification.
-- Add demand forecasting to predict future shelter requirements.
+- Add AI-powered donation image classification.
+- Introduce demand forecasting to predict future shelter requirements.
 - Expand notification channels and delivery analytics.
+- Extend the platform to support multiple cities and larger NGO networks.
 
 The current matching engine uses geographical coordinates and straight-line distance rather than road-route calculations.
 
 ---
 
-## 🔮 Future Vision
+## 👥 Team
 
-We envision Blanket Run evolving into a scalable winter-relief coordination network that can support multiple cities, NGOs, donation centres, and volunteer communities.
+Built with ❤️ for **Winter Hacks**.
 
 Our goal is simple:
 
-**Make every donation count. Make every delivery matter.**
+### Make every donation count. Make every delivery matter.
 
----
+**Live Demo:** https://blanket-run-gray.vercel.app/
 
-## 👥 Team
-
-Built with ❤️ for Winter Hacks.
-
-**GitHub Repository:**  
-https://github.com/sohanshet-2K29/Blanket-Run
-
----
+**GitHub Repository:** https://github.com/sohanshet-2K29/Blanket-Run
